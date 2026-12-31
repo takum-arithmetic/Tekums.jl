@@ -1,8 +1,8 @@
 # Tekums.jl
 
-This Julia package implements [tekum arithmetic](https://arxiv.org/abs/2512.10964),
-the first well-defined balanced ternary floating-point format. The generic
-data type `Tekum{N}` is defined, where `N` is the number of trits.
+This Julia package implements [tekum arithmetic](https://arxiv.org/abs/2512.10964)
+(ternary takums), the first well-defined balanced ternary floating-point format.
+The generic data type `Tekum{N}` is defined, where `N` is the number of trits.
 
 The implementation is native Julia and uses machine-native integers
 (signed and unsigned `int8` through `int128`) for the elementary operations.
