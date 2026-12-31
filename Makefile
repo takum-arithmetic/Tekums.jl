@@ -8,19 +8,21 @@ include config.mk
 
 SRC =\
 	src/Tekums\
-	src/format\
 
 TEST =\
-	src/runtests\
+	test/runtests\
+
+SCRIPTS =\
+	scripts/format\
 
 all: test
 
 .jl.format:
 	@# work around JuliaFormatter not supporting tabs for indentation
 	@# by unexpanding a very wide 16-blank-indent
-	$(JULIA) $(JULIA_FLAGS) -- "src/format.jl" "$<" && unexpand -t 16 "$<" > "$<.temp" && mv -f "$<.temp" "$<" && touch "$@"
+	$(JULIA) $(JULIA_FLAGS) -- "scripts/format.jl" "$<" && unexpand -t 16 "$<" > "$<.temp" && mv -f "$<.temp" "$<" && touch "$@"
 
-format: $(SRC:=.format) $(TEST:=.format)
+format: $(SRC:=.format) $(TEST:=.format) $(SCRIPTS:=.format)
 
 test:
 check:
