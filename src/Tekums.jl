@@ -1,4 +1,7 @@
+# See LICENSE file for copyright and license details.
 module Tekums
+
+using Printf
 
 export Tekum, InfTekum, NaRTekum
 
@@ -82,11 +85,7 @@ struct Tekum{N} <: AbstractFloat
 
 	function Tekum{N}(s::AbstractString) where {N}
 		if length(s) != N
-			throw(
-				ArgumentError(
-					"expected exactly $N trits in the string",
-				),
-			)
+			throw(ArgumentError("expected exactly $N trits in the string",),)
 		end
 
 		# Initialise Tekum{N}(1.0) and see its storage size
@@ -110,11 +109,7 @@ struct Tekum{N} <: AbstractFloat
 			elseif (c == '1')
 				1
 			else
-				throw(
-				ArgumentError(
-					"invalid trit $(repr(c)), expected T, 0 or 1",
-				),
-			)
+				throw(ArgumentError("invalid trit $(repr(c)), expected T, 0 or 1",),)
 			end
 			code = W(3) * code + W(trit)
 		end
@@ -157,14 +152,24 @@ struct Tekum{N} <: AbstractFloat
 end
 
 # String initialisation, infer N when the caller omits it
-Tekum(s::AbstractString) = Tekum{length(s)}(s)
-Base.parse(::Type{T}, s::AbstractString) where {T <: Tekum} = T(s)
+function Tekum(s::AbstractString)
+	return Tekum{length(s)}(s)
+end
+function Base.parse(::Type{T}, s::AbstractString) where {T <: Tekum}
+	return T(s)
+end
 
 # Make sure numeric inputs only round once (384 is chosen as a safe
 # boundary)
-Tekum{N}(x::Integer) where {N} = _from_parts(Tekum{N}, big(x), big(1))
-Tekum{N}(x::Rational) where {N} = _from_parts(Tekum{N}, big(numerator(x)), big(denominator(x)))
-Tekum{N}(x::AbstractIrrational) where {N} = Tekum{N}(BigFloat(x; precision = 384))
+function Tekum{N}(x::Integer) where {N}
+	return _from_parts(Tekum{N}, big(x), big(1))
+end
+function Tekum{N}(x::Rational) where {N}
+	return _from_parts(Tekum{N}, big(numerator(x)), big(denominator(x)))
+end
+function Tekum{N}(x::AbstractIrrational) where {N}
+	return Tekum{N}(BigFloat(x; precision = 384))
+end
 
 function Tekum{N}(x::AbstractFloat) where {N}
 	T = Tekum{N}
@@ -289,7 +294,7 @@ function Base.BigFloat(x::Tekum{N}; precision::Integer = Base.precision(BigFloat
 	end
 
 	# This is a lossless transformation
-	m = BigFloat(x.m; precision = 128)
+	m = BigFloat(x.m; precision = 384)
 
 	power = big(3)^abs(k)
 	setprecision(BigFloat, precision) do
@@ -302,9 +307,15 @@ function Base.BigFloat(x::Tekum{N}; precision::Integer = Base.precision(BigFloat
 end
 
 # Make a detour via BigFloat to perform these conversions accurately
-Base.Float64(x::Tekum) = Float64(BigFloat(x; precision = 448))
-Base.Float32(x::Tekum) = Float32(BigFloat(x; precision = 448))
-Base.exponent(x::Tekum) = exponent(BigFloat(x; precision = 448))
+function Base.Float64(x::Tekum)
+	return Float64(BigFloat(x; precision = 448))
+end
+function Base.Float32(x::Tekum)
+	return Float32(BigFloat(x; precision = 448))
+end
+function Base.exponent(x::Tekum)
+	return exponent(BigFloat(x; precision = 448))
+end
 
 # This actually gives the _trit_string, but we cannot be pedantic in
 # an imperfect language. :P
@@ -404,7 +415,9 @@ function Base.:+(a::Tekum{N}, b::Tekum{N}) where {N}
 	return _pack(T, W(12) * ma + W(2) * q + sign(r), W(4), Int(a.e) - 1)
 end
 
-Base.:-(a::T, b::T) where {T <: Tekum} = a + (-b)
+function Base.:-(a::T, b::T) where {T <: Tekum}
+	return a + (-b)
+end
 
 function Base.:*(a::Tekum{N}, b::Tekum{N}) where {N}
 	T = typeof(a)
@@ -455,10 +468,14 @@ function Base.:-(x::T) where {T <: Tekum}
 end
 
 # Inversion
-Base.inv(x::Tekum) = one(x) / x
+function Base.inv(x::Tekum)
+	return one(x) / x
+end
 
 # Power
-Base.:^(x::Tekum, k::Int) = (k < 0) ? inv(x)^unsigned(-k) : Base.power_by_squaring(x, k)
+function Base.:^(x::Tekum, k::Int)
+	return (k < 0) ? inv(x)^unsigned(-k) : Base.power_by_squaring(x, k)
+end
 
 # For the rest we cast to BigFloat and send it through the existing
 # machinery. It's slow but exact.
@@ -488,7 +505,7 @@ function _elementary(f, x::Tekum{N}) where {N}
 end
 
 for f in
-    (:sqrt, :cbrt, :sin, :cos, :tan, :asin, :acos, :atan, :exp, :expm1, :log, :log2, :log10, :log1p)
+	(:sqrt, :cbrt, :sin, :cos, :tan, :asin, :acos, :atan, :exp, :expm1, :log, :log2, :log10, :log1p)
 	@eval Base.$f(x::Tekum) = _elementary($f, x)
 end
 
@@ -499,10 +516,18 @@ end
 # The largest finite 4-trit word, 1110, has regime 6 and exponent
 # digit 1 padded to 1000. Thus its exponent is (3^4 + 1) + 3^3 = 109.
 # A similar argument is used for tekum6 and tekum8.
-_emax(::Type{<:Tekum}) = 183
-_emax(::Type{Tekum{4}}) = 109
-_emax(::Type{Tekum{6}}) = 172
-_emax(::Type{Tekum{8}}) = 182
+function _emax(::Type{<:Tekum})
+	return 183
+end
+function _emax(::Type{Tekum{4}})
+	return 109
+end
+function _emax(::Type{Tekum{6}})
+	return 172
+end
+function _emax(::Type{Tekum{8}})
+	return 182
+end
 
 function Base.floatmin(T::Type{Tekum{N}}) where {N}
 	return Tekum{N}(_bounds(T, -_emax(T))[1], -_emax(T))
@@ -512,18 +537,40 @@ function Base.floatmax(T::Type{Tekum{N}}) where {N}
 	return Tekum{N}(_bounds(T, _emax(T))[2], _emax(T))
 end
 
-Base.isnan(x::Tekum) = (x.e == -184)
-Base.isinf(x::Tekum) = (x.e == 184)
-Base.isfinite(x::Tekum) = (abs(x.e) <= 183)
-Base.iszero(x::Tekum) = (x.m == 0 && x.e == 0)
-Base.signbit(x::Tekum) = (x.m < 0)
-Base.abs(x::Tekum) = signbit(x) ? -x : x
-Base.eps(T::Type{Tekum{N}}) where {N} = Tekum{N}(one(T).m, 3 - N)
+function Base.isnan(x::Tekum)
+	return (x.e == -184)
+end
+function Base.isinf(x::Tekum)
+	return (x.e == 184)
+end
+function Base.isfinite(x::Tekum)
+	return (abs(x.e) <= 183)
+end
+function Base.iszero(x::Tekum)
+	return (x.m == 0 && x.e == 0)
+end
+function Base.signbit(x::Tekum)
+	return (x.m < 0)
+end
+function Base.abs(x::Tekum)
+	return signbit(x) ? -x : x
+end
+function Base.eps(T::Type{Tekum{N}}) where {N}
+	return Tekum{N}(one(T).m, 3 - N)
+end
 
-Base.promote_rule(::Type{Tekum{M}}, ::Type{Tekum{N}}) where {M, N} = Tekum{max(M, N)}
-Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Integer} = T
-Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Rational} = T
-Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Union{Float32, Float64}} = T
+function Base.promote_rule(::Type{Tekum{M}}, ::Type{Tekum{N}}) where {M, N}
+	return Tekum{max(M, N)}
+end
+function Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Integer}
+	return T
+end
+function Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Rational}
+	return T
+end
+function Base.promote_rule(::Type{T}, ::Type{S}) where {T <: Tekum, S <: Union{Float32, Float64}}
+	return T
+end
 
 # NaR sorts first. Like Julia NaN it is unordered under numeric comparisons.
 function Base.isless(a::T, b::T) where {T <: Tekum}
@@ -542,17 +589,29 @@ function Base.isless(a::T, b::T) where {T <: Tekum}
 	return (a.m < 0) ? (a.e > b.e) : (a.e < b.e)
 end
 
-Base.:(==)(a::T, b::T) where {T <: Tekum} = (!isnan(a) && (a === b))
-Base.:<(a::T, b::T) where {T <: Tekum} = (!isnan(a) && !isnan(b) && isless(a, b))
-Base.:<=(a::T, b::T) where {T <: Tekum} = ((a == b) || (a < b))
+function Base.:(==)(a::T, b::T) where {T <: Tekum}
+	return (!isnan(a) && (a === b))
+end
+function Base.:<(a::T, b::T) where {T <: Tekum}
+	return (!isnan(a) && !isnan(b) && isless(a, b))
+end
+function Base.:<=(a::T, b::T) where {T <: Tekum}
+	return ((a == b) || (a < b))
+end
 
 # We need to accomodate the NaN and Inf semantics for mixed comparisons,
 # hashing and display.
-_exact_or_special(x::Tekum) = isfinite(x) ? Rational{BigInt}(x) : isnan(x) ? NaN : Inf
-Base.decompose(x::Tekum) = Base.decompose(_exact_or_special(x))
+function _exact_or_special(x::Tekum)
+	return isfinite(x) ? Rational{BigInt}(x) : isnan(x) ? NaN : Inf
+end
+function Base.decompose(x::Tekum)
+	return Base.decompose(_exact_or_special(x))
+end
 
 # The default AbstractFloat == Rational assumes a binary radix.
-Base.:(==)(x::Tekum, y::Rational) = (_exact_or_special(x) == y)
+function Base.:(==)(x::Tekum, y::Rational)
+	return (_exact_or_special(x) == y)
+end
 
 for op in (:(==), :(<), :(<=))
 	@eval begin
@@ -564,12 +623,74 @@ for op in (:(==), :(<), :(<=))
 end
 
 function Base.show(io::IO, x::Tekum{N}) where {N}
-	return print(io, "Tekum{", N, "}(", _exact_or_special(x), ")")
+	# 2 extra digits is a safety boundary and our 'starting value'
+	digits = precision(x; base = 10) + 2
+	y = BigFloat(x; precision = 384)
+	str_optimal = @sprintf("%.*g", digits, y)
+
+	# Reduce the original value down to fewer and fewer decimal digits
+	# until the round-trip-conversion fails. Then we take the previous
+	# value.
+	for k in (digits - 1):-1:1
+		str_candidate = @sprintf("%.*g", k, y)
+
+		# We want it to be shorter than the current optimal candidate.
+		if (ncodeunits(str_candidate) >= ncodeunits(str_optimal))
+			continue
+		end
+
+		# Exit if our candidate leads to a loss of exactness in
+		# the representation.
+		if (Tekum{N}(BigFloat(str_candidate; precision = 384)) !== x)
+			break
+		end
+
+		# Overwrite optimum, as we found a new one
+		str_optimal = str_candidate
+	end
+
+	# Given we go beyond Float64 precision, we may need to be explicit
+	# with a BigFloat to preserve x. But only do this is if the
+	# accuracy provided by the BigFloat statement actually is
+	# necessary to uniquely identify the value.
+	f = parse(Float64, str_optimal)
+	if (Tekum{N}(f) === x)
+		literal = string(f)
+
+		if (length(literal) < length(str_optimal))
+			# The literal is even shorter than the optimal
+			# string derived before, so we take it.
+			str_optimal = literal
+		end
+	else
+		# We need to explicitly specify a BigFloat literal, so
+		# we wrap the previously derived literal into a BigFloat
+		# declaration.
+		str_optimal = string(
+			"BigFloat(",
+			repr(str_optimal),
+			"; precision = 384)",
+		)
+	end
+
+	# Within an array we don't need to print the element type for
+	# each element.
+	if get(io, :typeinfo, Any) === typeof(x)
+		return print(io, str_optimal)
+	else
+		print(io, "Tekum{", N, "}(", str_optimal, ")")
+	end
+end
+
+function Base.print(io::IO, x::Tekum)
+	return show(io, MIME"text/plain"(), x)
 end
 
 # Count the leading trit. The type reports its maximum precision and a
 # value reports its local precision (depending on the tapering).
-Base.precision(::Type{T}; base::Integer = 2) where {T <: Tekum} = precision(one(T); base)
+function Base.precision(::Type{T}; base::Integer = 2) where {T <: Tekum}
+	return precision(one(T); base)
+end
 
 function Base.precision(x::T; base::Integer = 2) where {T <: Tekum}
 	s = one(T).m
@@ -614,7 +735,9 @@ function Base.nextfloat(x::Tekum{N}) where {N}
 	return T(m + step, x.e)
 end
 
-Base.prevfloat(x::T) where {T <: Tekum} = (isinf(x)) ? floatmax(T) : -nextfloat(-x)
+function Base.prevfloat(x::T) where {T <: Tekum}
+	return (isinf(x)) ? floatmax(T) : -nextfloat(-x)
+end
 
 function Base.eps(x::Tekum{N}) where {N}
 	T = typeof(x)
@@ -682,7 +805,7 @@ end
 # divisor. We keep the widened result, as for instance at N = 12 the
 # quotient may exceed typemax(Int16).
 @inline function _muldivrem(x::I, y::I, d::I) where {I <: Union{Int8, Int16, Int32, Int64, Int128}}
-	divrem(widemul(x, y), widen(d))
+	return divrem(widemul(x, y), widen(d))
 end
 
 # 'mul_hi', used in the subsequent function, was renamed and moved in Julia
